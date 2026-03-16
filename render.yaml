@@ -1,0 +1,70 @@
+services:
+  # Backend (Python/Flask)
+  - type: web
+    name: frappe-backend
+    env: docker
+    dockerfilePath: ./images/custom/Dockerfile  # Or use prebuilt frappe/erpnext:v15.x
+    plan: starter
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: frappe-pg
+          property: host
+      - key: REDIS_CACHE
+        value: redis://frappe-redis:6379
+      # Add DB_PORT, REDIS_QUEUE, etc.
+    healthCheckPath: /api/method/frappe.ping
+
+  # Frontend (Nginx)
+  - type: web
+    name: frappe-frontend
+    env: docker
+    dockerfilePath: ./Dockerfile.nginx  # Custom with nginx.conf proxying backend:10000, websocket:9000
+    plan: starter
+    envVars:
+      - key: BACKEND
+        value: https://frappe-backend.onrender.com
+      - key: SOCKETIO
+        value: wss://frappe-websocket.onrender.com
+
+  # Websocket (Node)
+  - type: web
+    name: frappe-websocket
+    env: docker
+    dockerfilePath: ./Dockerfile.websocket  # CMD node /home/frappe/frappe-bench/apps/frappe/socketio.js
+    plan: starter
+    envVars:
+      - fromGroup: frappe-env  # Shared env group for Redis/DB
+
+  # Queue workers
+  - type: worker
+    name: frappe-queue-short
+    env: docker
+    dockerfilePath: ./images/custom/Dockerfile
+    command: bench worker --queue short,default
+    envVars: [...]  # Same as backend
+
+  - type: worker
+    name: frappe-queue-long
+    env: docker
+    dockerfilePath: ./images/custom/Dockerfile
+    command: bench worker --queue long
+    envVars: [...]
+
+  # Scheduler
+  - type: cron
+    name: frappe-scheduler
+    env: docker
+    cronCommand: bench schedule
+    schedule:
+      - cron: "* * * * *"
+
+databases:
+  - name: frappe-pg
+    databaseName: frappe_db
+    user: frappe
+
+keyValueStores:
+  - name: frappe-redis
+    plan: starter
+

@@ -72,8 +72,10 @@ frappe.ui.form.Sidebar = class {
 	}
 
 	setup_copy_event() {
+		let classes = [".form-name-copy", ".form-title-text"];
+
 		$(this.sidebar)
-			.find(".sidebar-meta-details .form-name-copy")
+			.find(".sidebar-meta-details " + classes.join(", "))
 			.tooltip()
 			.on("click", (e) => {
 				frappe.utils.copy_to_clipboard($(e.currentTarget).attr("data-copy"));
@@ -158,8 +160,8 @@ frappe.ui.form.Sidebar = class {
 			.html(
 				get_user_message(
 					this.frm.doc.modified_by,
-					__("Last Edited by You", null),
-					__("Last Edited by {0}", [get_user_link(this.frm.doc.modified_by)])
+					__("Last Edited By You", null),
+					__("Last Edited By {0}", [get_user_link(this.frm.doc.modified_by)])
 				) +
 					" <br> " +
 					comment_when(this.frm.doc.modified)
